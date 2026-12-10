@@ -148,13 +148,15 @@ int TelnetHandleChar(STREAM *S, char *Data, int len, char inchar, char *EchoStr,
 }
 
 
-int TelnetReadBytes(STREAM *S, char *Data, int max, int Flags)
+int TelnetReadBytes(STREAM *S, char **Data, int max, int Flags)
 {
     int inchar;
     int len=0;
     int result=0;
     char tmpChr;
 
+
+		*Data=SetStrLen(*Data, max);
     while (1)
     {
         if ((Flags & TNRB_NONBLOCK) && (STREAMCheckForBytes(S)==0)) break;
@@ -178,12 +180,12 @@ int TelnetReadBytes(STREAM *S, char *Data, int max, int Flags)
             break;
 
         case '\n':
-            return(TelnetHandleChar(S, Data, len, inchar & 0xFF, NULL, 0));
+            return(TelnetHandleChar(S, *Data, len, inchar & 0xFF, NULL, 0));
             break;
 
         case '\r':
-            if (Flags & TNRB_NOPTY) return(TelnetHandleChar(S, Data, len, inchar & 0xFF, "\r\n", Flags | TNRB_DISCARD_NEXT_CHAR));
-            else len=TelnetHandleChar(S, Data, len, inchar & 0xFF, NULL, Flags);
+            if (Flags & TNRB_NOPTY) return(TelnetHandleChar(S, *Data, len, inchar & 0xFF, "\r\n", Flags | TNRB_DISCARD_NEXT_CHAR));
+            else len=TelnetHandleChar(S, *Data, len, inchar & 0xFF, NULL, Flags);
             break;
 
         case '\b':
@@ -198,11 +200,11 @@ int TelnetReadBytes(STREAM *S, char *Data, int max, int Flags)
                     STREAMFlush(S);
                 }
             }
-            else len=TelnetHandleChar(S, Data, len, inchar & 0xFF, NULL, Flags);
+            else len=TelnetHandleChar(S, *Data, len, inchar & 0xFF, NULL, Flags);
             break;
 
         default:
-            len=TelnetHandleChar(S, Data, len, inchar & 0xFF, NULL, Flags);
+            len=TelnetHandleChar(S, *Data, len, inchar & 0xFF, NULL, Flags);
             break;
         }
 

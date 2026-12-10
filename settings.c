@@ -460,9 +460,7 @@ int SettingsPostProcess()
     }
 
 
-
-
-    if (StrValid(Settings.TLSCertificate))
+    if (StrValid(Settings.TLSCertificate) || StrValid(Settings.TLSKey))
     {
 
         if (! SSLAvailable())
@@ -471,11 +469,32 @@ int SettingsPostProcess()
             return(FALSE);
         }
 
+        if (! StrValid(Settings.TLSCertificate))
+        {
+            RaiseError(ERRFLAG_SYSLOG, "Startup:SettingsPostProcess", "%s\n","ERROR: TLS certificate set but no certificate file supplied (use -tls-cert to supply one).");
+            return(FALSE);
+        }
+
+
         if (! StrValid(Settings.TLSKey))
         {
             RaiseError(ERRFLAG_SYSLOG, "Startup:SettingsPostProcess", "%s\n","ERROR: TLS certificate set but no key file supplied (use -tls-key to supply one).");
             return(FALSE);
         }
+
+
+        if (access(Settings.TLSCertificate, R_OK) != 0)
+        {
+            RaiseError(ERRFLAG_SYSLOG, "Startup:SettingsPostProcess", "ERROR: TLS certificate set but certificate file at %s could not be read.\n", Settings.TLSCertificate);
+            return(FALSE);
+        }
+
+        if (access(Settings.TLSKey, R_OK) != 0)
+        {
+            RaiseError(ERRFLAG_SYSLOG, "Startup:SettingsPostProcess", "ERROR: TLS certificate set but key file at %s could not be read.\n", Settings.TLSKey);
+            return(FALSE);
+        }
+
 
     }
 

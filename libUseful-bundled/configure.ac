@@ -377,7 +377,7 @@ AS_IF([test "$cf_use_ssl" = "yes"], [
 AC_ARG_ENABLE([zlib],
     [AS_HELP_STRING([--enable-zlib] ,[use ZLib Compression])],
     [cf_use_zlib=$enableval],
-    [cf_use_zlib=yes]
+    [cf_use_zlib=no]
 )
 AS_IF([test "$cf_use_zlib" = "yes" -o "$cf_use_ssl" = "yes"], [
     AC_CHECK_LIB(z,deflate,,)

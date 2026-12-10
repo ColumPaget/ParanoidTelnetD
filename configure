@@ -4372,14 +4372,14 @@ fi
 
 if test "$cf_system_libuseful" != "no"
 then :
-  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for GetToken in -lUseful" >&5
-printf %s "checking for GetToken in -lUseful... " >&6; }
-if test ${ac_cv_lib_Useful_GetToken+y}
+  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for GetToken in -lUseful-5" >&5
+printf %s "checking for GetToken in -lUseful-5... " >&6; }
+if test ${ac_cv_lib_Useful_5_GetToken+y}
 then :
   printf %s "(cached) " >&6
 else $as_nop
   ac_check_lib_save_LIBS=$LIBS
-LIBS="-lUseful  $LIBS"
+LIBS="-lUseful-5  $LIBS"
 cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
 
@@ -4397,17 +4397,17 @@ return GetToken ();
 _ACEOF
 if ac_fn_c_try_link "$LINENO"
 then :
-  ac_cv_lib_Useful_GetToken=yes
+  ac_cv_lib_Useful_5_GetToken=yes
 else $as_nop
-  ac_cv_lib_Useful_GetToken=no
+  ac_cv_lib_Useful_5_GetToken=no
 fi
 rm -f core conftest.err conftest.$ac_objext conftest.beam \
     conftest$ac_exeext conftest.$ac_ext
 LIBS=$ac_check_lib_save_LIBS
 fi
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_Useful_GetToken" >&5
-printf "%s\n" "$ac_cv_lib_Useful_GetToken" >&6; }
-if test "x$ac_cv_lib_Useful_GetToken" = xyes
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_Useful_5_GetToken" >&5
+printf "%s\n" "$ac_cv_lib_Useful_5_GetToken" >&6; }
+if test "x$ac_cv_lib_Useful_5_GetToken" = xyes
 then :
   cf_have_libUseful=yes
 else $as_nop

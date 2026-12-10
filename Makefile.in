@@ -9,7 +9,7 @@ prefix=@prefix@
 sbindir=@sbindir@
 mandir=@mandir@
 FLAGS=$(CFLAGS) @DEFS@
-OBJ=Authenticate.o common.o telnet-protocol.o settings.o 
+OBJ=Authenticate.o common.o telnet-protocol.o settings.o login.o
 EXE=ptelnetd
 
 all: $(OBJ) $(STATIC_LIBS) main.c
@@ -26,6 +26,9 @@ settings.o: settings.c settings.h
 
 telnet-protocol.o: telnet-protocol.c telnet-protocol.h
 	$(CC) $(FLAGS) -c telnet-protocol.c
+
+login.o: login.c login.h
+	$(CC) $(FLAGS) -c login.c
 
 common.o: common.c common.h
 	$(CC) $(FLAGS) -c common.c

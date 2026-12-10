@@ -1,3 +1,7 @@
+v4.6 (2026-12-08)
+  * warn and exit if -tls-cert or -tls-key is specified, but certificate or key cannot be loaded
+  * 'login' functions now moved to their own 'login.c'
+
 V4.5 (2026-10-04)
   * Various authentication fixes
   * support all authentication types by default, instead of just 'native'

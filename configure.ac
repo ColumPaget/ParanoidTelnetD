@@ -108,7 +108,7 @@ AS_IF([test "$cf_use_stackprotect" = "yes"],
 
 
 dnl check if we should use system or bundled libUseful
-AS_IF([test "$cf_system_libuseful" != "no"],[AC_CHECK_LIB([Useful], [GetToken],[cf_have_libUseful=yes],[cf_have_libUseful=no])])
+AS_IF([test "$cf_system_libuseful" != "no"],[AC_CHECK_LIB([Useful-5], [GetToken],[cf_have_libUseful=yes],[cf_have_libUseful=no])])
 AS_IF([test "$cf_have_libUseful" = "yes"],
 [
   echo "installed libUseful found, using that instead of bundled libUseful."

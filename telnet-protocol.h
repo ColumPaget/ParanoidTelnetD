@@ -43,6 +43,6 @@
 
 void TelnetSendNegotiation(STREAM *S, int DoWill, int Type);
 void 	TelnetHandleNegotiation(STREAM *S);
-int TelnetReadBytes(STREAM *S, char *Data, int max, int Flags);
+int TelnetReadBytes(STREAM *S, char **Data, int max, int Flags);
 
 #endif

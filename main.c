@@ -2,6 +2,7 @@
 #include "Authenticate.h"
 #include "telnet-protocol.h"
 #include "settings.h"
+#include "login.h"
 #include <sys/mount.h>
 #include <pwd.h>
 #include <syslog.h>
@@ -66,135 +67,6 @@ char *SessionSubstituteVars(char *RetStr, char *Format, TSession *Session)
 }
 
 
-
-#include <sys/types.h>
-#include <grp.h>
-
-void HandleSUGroup(const char *User, const char *SUGroup)
-{
-    struct group *gr;
-    char **p_user;
-    int AllowSU=FALSE;
-
-    gr=getgrent();
-    while (gr)
-    {
-        if (strcmp(gr->gr_name, SUGroup)==0)
-        {
-            p_user=gr->gr_mem;
-            while (*p_user)
-            {
-                if (strcmp(*p_user, SUGroup)==0) AllowSU=TRUE;
-                p_user=gr->gr_mem;
-            }
-        }
-        gr=getgrent();
-    }
-
-    if (! AllowSU) SetNoSU();
-}
-
-
-
-void PostProcessSession(TSession *Session)
-{
-    const char *ptr;
-    char *Token=NULL;
-
-    ptr=GetToken(Session->ProcessConfig, "\\S", &Token, 0);
-    while (ptr)
-    {
-        if (strcmp(Token, "nosu")==0) SetNoSU();
-        ptr=GetToken(ptr, "\\S", &Token, 0);
-    }
-
-    Destroy(Token);
-}
-
-
-//this function ONLY Authenticates the user,
-//Anything to do with setting up the user's environment should be in
-//RunTelnetSession
-int Login(TSession *Session)
-{
-    char *Tempstr=NULL;
-    int result, RetVal=FALSE;
-    time_t Duration, Start, Now, LastActivity;
-
-
-    Session->User=CopyStr(Session->User,NULL);
-    Session->Password=CopyStr(Session->Password,NULL);
-
-//Clear out any crap
-    Tempstr=SetStrLen(Tempstr,4096);
-    result=TelnetReadBytes(Session->S, Tempstr, 4096, TNRB_ECHO | TNRB_NOPTY | TNRB_NONBLOCK);
-
-    while (StrValid(Session->User)==0)
-    {
-        time(&LastActivity);
-
-        if (Settings.IdleTimeout > 0) STREAMSetTimeout(Session->S, Settings.IdleTimeout);
-
-        if (Settings.Flags & FLAG_CHALLENGE)
-        {
-            Session->Challenge=GenerateSalt(Session->Challenge, 24);
-            Tempstr=MCopyStr(Tempstr, "Challenge/Response String: ", Session->Challenge, "\r\n", NULL);
-            STREAMWriteLine(Tempstr, Session->S);
-        }
-
-
-        STREAMWriteLine("login: ", Session->S);
-        STREAMFlush(Session->S);
-        result=TelnetReadBytes(Session->S, Tempstr, 4096, TNRB_ECHO | TNRB_NOPTY);
-        if (result > 0)
-        {
-            Session->User=CopyStrLen(Session->User, Tempstr, result);
-            StripTrailingWhitespace(Session->User);
-        }
-
-        time(&Now);
-        if ((Settings.IdleTimeout > 0) && ((Now - LastActivity) > Settings.IdleTimeout)) break;
-
-    }
-
-    STREAMWriteLine("Password: ", Session->S);
-    STREAMFlush(Session->S);
-    result=TelnetReadBytes(Session->S, Tempstr, 4096, TNRB_NOPTY);
-    if (result > 0)
-    {
-        Session->Password=CopyStrLen(Session->Password, Tempstr, result);
-        StripTrailingWhitespace(Session->Password);
-    }
-
-    STREAMWriteLine("\r\n",Session->S);
-
-    if (Settings.Flags & FLAG_LOGCREDS) syslog(Settings.ErrorLogLevel,"%s@%s creds: user=%s pass=%s",Session->User,Session->ClientIP,Session->User,Session->Password);
-
-
-    if ((Settings.Flags & FLAG_LOCALONLY) && (! StrValid(Session->ClientMAC)))
-    {
-        syslog(Settings.ErrorLogLevel,"%s@%s NOT LOCAL. Denying Login.",Session->User,Session->ClientIP);
-    }
-    else if (Settings.Flags & FLAG_HONEYPOT) syslog(Settings.ErrorLogLevel,"%s@%s login denied (honeypot mode)",Session->User,Session->ClientIP);
-    else if (
-        (! (Session->Flags & FLAG_DENYAUTH)) &&
-        (Authenticate(Session))
-    )  RetVal=TRUE;
-
-//Now that we've used the password, blank it from memory!
-    result=StrLen(Session->Password);
-    if (result > 0) memset(Session->Password,0,result);
-
-    if (StrValid(Settings.SUGroup)) HandleSUGroup(Session->RealUser, Settings.SUGroup);
-    if (Settings.Flags & FLAG_NOSU) SetNoSU();
-
-    PostProcessSession(Session);
-
-    //STREAMDisassociateFromFD(S);
-    Destroy(Tempstr);
-
-    return(RetVal);
-}
 
 
 
@@ -396,13 +268,13 @@ void RunTelnetSession(TSession *Session)
         {
             if (S==Session->S)
             {
-                result=TelnetReadBytes(Session->S, Tempstr, 4096, TNRB_NONBLOCK);
+                result=TelnetReadBytes(Session->S, &Tempstr, 4096, TNRB_NONBLOCK);
                 if (result ==-1) break;
                 STREAMWriteBytes(Local,Tempstr,result);
             }
             else
             {
-                result=STREAMReadBytes(Local,Tempstr,4096);
+                result=STREAMReadBytes(Local, Tempstr, 4096);
                 if (result < 0) break;
                 STREAMWriteBytes(Session->S,Tempstr,result);
 
@@ -625,6 +497,7 @@ void HandleClient()
     else syslog(Settings.InfoLogLevel,"connection from: %s (%s)", Session->ClientHost, Session->ClientIP);
 
     if (! CheckClientPermissions(Session)) Session->Flags |= FLAG_DENYAUTH;
+
     if (StrValid(Settings.TLSCertificate) && StrValid(Settings.TLSKey))
     {
         STREAMSetValue(Session->S, "SSL:CertFile", Settings.TLSCertificate);
@@ -654,9 +527,8 @@ void HandleClient()
     {
         for (i=0; i < Settings.AuthTries; i++)
         {
+						//if login successful then break out
             if (Login(Session)) break;
-            printf("\r\nLogin incorrect\r\n");
-            fflush(NULL);
 
             if (! (Settings.Flags & FLAG_DENYAUTH))  syslog(Settings.ErrorLogLevel,"%s@%s login failed: tries used %d/%d",Session->User,Session->ClientIP,i,Settings.AuthTries);
             sleep(Settings.AuthDelay);

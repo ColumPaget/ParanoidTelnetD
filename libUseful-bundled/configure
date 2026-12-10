@@ -5688,7 +5688,7 @@ if test ${enable_zlib+y}
 then :
   enableval=$enable_zlib; cf_use_zlib=$enableval
 else $as_nop
-  cf_use_zlib=yes
+  cf_use_zlib=no
 
 fi
 
